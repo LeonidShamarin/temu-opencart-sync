@@ -2,6 +2,8 @@
 
 # Temu → OpenCart → SAP: sales accounting and stock sync
 
+**Live demo:** https://temu-opencart-sync.vercel.app (one simulated week, no keys, no AI)
+
 An integration for a shop whose main ledger is SAP Business One, with OpenCart sitting between
 SAP and the marketplace. Temu sales reach the ledger as summary orders, and the stock shown on
 Temu never lets the shop sell more than it has. Tested on a mock of the Temu Open API and a
