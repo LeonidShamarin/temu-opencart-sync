@@ -37,7 +37,7 @@ def catalogue():
 
 
 def run(seed: int = 1, mode: str = "diff", safety: int = 0, hold: bool = True, crash_rate: float = 0.05,
-        rate_limit_rate: float = 0.03, race: bool = True) -> dict:
+        rate_limit_rate: float = 0.03, race: bool = True, days: int = DAYS, on_day=None) -> dict:
     rng = random.Random(seed)
     t = [1_790_000_000.0]
     clock = lambda: t[0]  # noqa: E731
@@ -103,7 +103,7 @@ def run(seed: int = 1, mode: str = "diff", safety: int = 0, hold: bool = True, c
                 oversold += max(0, -after) - max(0, -before)
                 over_by_ext[sku.ext_code] += max(0, -after) - max(0, -before)
 
-    for tick in range(DAYS * 96):
+    for tick in range(days * 96):
         t[0] += TICK
         # життя замовлень на Temu
         for po in list(temu.orders.values()):
@@ -156,6 +156,8 @@ def run(seed: int = 1, mode: str = "diff", safety: int = 0, hold: bool = True, c
             if ideal:
                 idle_sum += max(0, ideal - temu.skus[ref.temu_sku].stock) / ideal
                 idle_n += 1
+        if on_day and tick % 96 == 95:
+            on_day(tick // 96 + 1, oversold, shop)
 
     # фінал: Pending стають Unshipped, усе дочитати й звести
     t[0] += TICK

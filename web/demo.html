@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temu Sync: stock and orders between Temu, OpenCart and SAP</title>
+<meta name="description" content="Live demo: a week of a shop simulated with a simple stock copy and with the integration, side by side.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M7 12h16l-4-4M25 20H9l4 4' fill='none' stroke='white' stroke-width='2.8' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root { color-scheme: light dark; --bg:#f4f6f8; --card:#fff; --ink:#15191d; --muted:#5a6672; --line:#dbe1e7; --accent:#0f766e; --on:#fff; --soft:#eaf0f6; --bad:#b42318; --ok:#067647; --warn:#8a4b08; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1317; --card:#171c21; --ink:#e6eaee; --muted:#9aa6b2; --line:#2a323a; --accent:#3fc1b3; --on:#0b1116; --soft:#1d2630; --bad:#fb8b84; --ok:#4ade80; --warn:#f0b429; } }
+  * { box-sizing:border-box; } [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overflow-wrap:anywhere; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 20px; }
+  header { background:var(--card); border-bottom:1px solid var(--line); }
+  header .wrap { display:flex; gap:16px; align-items:center; padding-top:12px; padding-bottom:12px; flex-wrap:wrap; }
+  .brand { font-weight:700; font-size:17px; margin-right:auto; } a { color:var(--accent); }
+  h1 { font-size:clamp(23px,3.4vw,32px); line-height:1.2; margin:28px 0 10px; max-width:30ch; text-wrap:balance; }
+  h2 { font-size:17px; margin:0 0 8px; } .lead, .meta { color:var(--muted); max-width:74ch; margin:0 0 18px; } .meta { font-size:13.5px; margin:8px 0 0; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin:0 0 18px; }
+  button, select { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:inherit; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--accent); } button.primary { background:var(--accent); border-color:var(--accent); color:var(--on); font-weight:600; }
+  button:disabled { opacity:.55; cursor:default; } button[aria-pressed=true] { background:var(--soft); border-color:var(--accent); }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:0 0 12px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:12px; }
+  .two { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr)); gap:18px; align-items:start; }
+  label { display:block; font-size:13.5px; color:var(--muted); } input, textarea { display:block; width:100%; margin-top:3px; padding:9px 11px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); font:inherit; } textarea { min-height:90px; resize:vertical; }
+  .err { color:var(--bad); } .tag { display:inline-block; padding:2px 9px; border-radius:99px; background:var(--soft); font-size:13px; font-weight:600; }
+  .scroll { overflow-x:auto; } table { border-collapse:collapse; width:100%; } th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; } th { font-size:13px; color:var(--muted); font-weight:600; } td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  dl { display:grid; grid-template-columns:120px minmax(0,1fr); gap:6px 12px; margin:0; } dt { color:var(--muted); } dd { margin:0; }
+  .tg { background:var(--soft); border-radius:12px; padding:12px 14px; white-space:pre-line; } footer { color:var(--muted); font-size:14px; padding:6px 0 34px; }
+  th.n { white-space:nowrap; }
+</style>
+</head>
+<body>
+<header><div class="wrap"><span class="brand">Temu Sync</span><a href="https://github.com/LeonidShamarin/temu-opencart-sync" target="_blank" rel="noopener" data-t="code"></a><button id="lang" type="button"></button></div></header>
+<main class="wrap">
+<h1 data-t="title"></h1><p class="lead" data-t="lead"></p>
+<div class="panel"><h2 data-t="run"></h2><div class="row"><label><span data-t="week"></span> <select id="seed"></select></label><label><span data-t="safety"></span> <select id="safety"><option>0</option><option>1</option><option>2</option></select></label><button class="primary" id="go" data-t="go"></button></div><p class="meta" data-t="note"></p><p class="err" id="err" role="alert"></p></div>
+<div id="out" hidden aria-live="polite"><div class="panel"><h2 data-t="cmp"></h2><div class="scroll"><table><thead><tr><th></th><th class="n" data-t="naive"></th><th class="n" data-t="sync"></th></tr></thead><tbody id="cmp"></tbody></table></div></div>
+<div class="two"><div class="panel"><h2 data-t="byday"></h2><div class="scroll"><table><thead><tr><th data-t="day"></th><th class="n" data-t="naive"></th><th class="n" data-t="sync"></th></tr></thead><tbody id="days"></tbody></table></div></div><div class="panel"><h2 data-t="sum"></h2><p class="meta" data-t="sumn" style="margin:0 0 10px"></p><table><tbody id="sumr"></tbody></table></div></div></div>
+</main>
+<footer class="wrap"><span data-t="foot"></span></footer>
+<script>
+const T={en:{code:'Code on GitHub',title:'Temu stock that never promises what the shop does not have',lead:'The shop keeps its books in SAP, and OpenCart sits between SAP and Temu. The integration sends stock to Temu and brings sales back as summary orders. Below, one week of the shop is simulated twice: with a simple stock copy and with the integration.',run:'Simulate a week',week:'Week',safety:'Safety stock, units',go:'Run',wait:'Running...',note:'12 products, a pass every 15 minutes, with cancellations, crashes and request limits. Temu, OpenCart and SAP here are test copies, not real shops.',cmp:'Result of the week',naive:'Simple copy',sync:'Integration',sold:'Sold on Temu, units',oversold:'Sold without stock, units',mismatch:'Accounting mismatches, units',summary_orders:'Summary orders in OpenCart',crashes:'Simulated crashes, all recovered',byday:'Sold without stock, total by day',day:'Day',sum:'Last summary order',sumn:'Many small Temu sales become one order in OpenCart, so SAP is not overloaded.',e_failed:'The simulation did not finish. Please try again.',foot:'The demo needs no keys and uses no AI model.'},
+uk:{code:'Код на GitHub',title:'Залишки на Temu, які не обіцяють того, чого немає',lead:'Магазин веде облік у SAP, а OpenCart стоїть між SAP і Temu. Інтеграція передає залишки на Temu і повертає продажі зведеними замовленнями. Нижче один тиждень магазину прораховується двічі: з простим копіюванням залишків і з інтеграцією.',run:'Прорахувати тиждень',week:'Тиждень',safety:'Страховий запас, шт.',go:'Запустити',wait:'Рахую...',note:'12 товарів, обмін кожні 15 хвилин, зі скасуваннями, збоями та лімітами запитів. Temu, OpenCart і SAP тут тестові копії, а не справжні магазини.',cmp:'Підсумок тижня',naive:'Просте копіювання',sync:'Інтеграція',sold:'Продано на Temu, шт.',oversold:'Продано без наявності, шт.',mismatch:'Розбіжності в обліку, шт.',summary_orders:'Зведених замовлень в OpenCart',crashes:'Імітованих збоїв (після кожного робота відновилась)',byday:'Продано без наявності, разом по днях',day:'День',sum:'Останнє зведене замовлення',sumn:'Багато дрібних продажів Temu стають одним замовленням в OpenCart, тому SAP не перевантажується.',e_failed:'Розрахунок не завершився. Спробуйте ще раз.',foot:'Демо не потребує ключів і не використовує AI-модель.'}};
+const $=id=>document.getElementById(id);
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+let lang=/[?&]lang=(uk|en)/.exec(location.search)?.[1]||(navigator.language?.startsWith('uk')?'uk':'en');
+const t=k=>T[lang][k]??k;
+function paint(){document.documentElement.lang=lang;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));$('lang').textContent=lang==='uk'?'English':'Українською';if(window.repaint)repaint()}
+$('lang').onclick=()=>{lang=lang==='uk'?'en':'uk';paint()};
+async function api(url,body){const r=await fetch(url,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{});let d={};try{d=await r.json()}catch{}if(!r.ok)throw new Error(typeof d.detail==='string'?d.detail:r.status===422?'bad_input':'failed');return d}
+const say=(e,x)=>{const k='e_'+e.message;x.textContent=T[lang][k]||t('e_failed')};
+let last;for(let i=1;i<=20;i++)$('seed').append(el('option',i));
+const tr=(a,n,s)=>{const r=el('tr');r.append(el('td',a),el('td',n,'n'),el('td',s,'n'));return r};
+window.repaint=()=>{if(!last)return;$('cmp').replaceChildren(...['sold','oversold','mismatch','summary_orders','crashes'].map(k=>tr(t(k),last.naive[k],last.sync[k])));$('days').replaceChildren(...last.sync.oversold_by_day.map((v,i)=>tr(i+1,last.naive.oversold_by_day[i],v)));$('sumr').replaceChildren(...Object.entries(last.sync.last_summary).map(([k,v])=>{const r=el('tr');r.append(el('td',k),el('td',v,'n'));return r}));$('out').hidden=false};
+$('go').onclick=async()=>{$('err').textContent='';$('go').disabled=true;$('go').textContent=t('wait');try{last=await api(`/api/run?seed=${$('seed').value}&safety=${$('safety').value}`);repaint()}catch(x){say(x,$('err'))}$('go').disabled=false;$('go').textContent=t('go')};
+setTimeout(()=>$('go').click(),0);
+paint();
+</script>
+</body>
+</html>

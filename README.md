@@ -5,7 +5,7 @@
 An integration for a shop whose main ledger is SAP Business One, with OpenCart sitting between
 SAP and the marketplace. Temu sales reach the ledger as summary orders, and the stock shown on
 Temu never lets the shop sell more than it has. Tested on a mock of the Temu Open API and a
-simulation of OpenCart + SAP: 30 tests and a simulation of 5 × 30 days of the shop's work.
+simulation of OpenCart + SAP: 32 tests and a simulation of 5 × 30 days of the shop's work.
 
 ## The problem
 
@@ -125,6 +125,6 @@ against the live gateway.
 
 ```bash
 pip install httpx pytest
-python -m pytest -q          # 30 tests, no network
+python -m pytest -q          # 32 tests, no network
 python simulate.py           # the table above, ~5 min
 ```
