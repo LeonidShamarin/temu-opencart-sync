@@ -125,7 +125,7 @@
 ## Запуск
 
 ```bash
-pip install httpx pytest
+pip install -r requirements.txt pytest
 python -m pytest -q          # 32 тести, без мережі
 python simulate.py           # таблиця вище, ~5 хв
 ```

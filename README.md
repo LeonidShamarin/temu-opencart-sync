@@ -126,7 +126,7 @@ against the live gateway.
 ## Run
 
 ```bash
-pip install httpx pytest
+pip install -r requirements.txt pytest
 python -m pytest -q          # 32 tests, no network
 python simulate.py           # the table above, ~5 min
 ```
